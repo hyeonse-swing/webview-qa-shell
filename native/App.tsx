@@ -2,6 +2,7 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   BackHandler,
   Keyboard,
+  Linking,
   PanResponder,
   Platform,
   ScrollView,
@@ -17,6 +18,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import WebView, { type WebViewNavigation } from 'react-native-webview';
 import { getDefaultLocalUrl } from './src/localUrl';
 import { reduceLoadState } from './src/loadState';
+import { shouldOpenExternally } from './src/navigationPolicy';
 import { normalizeTargetUrl } from './src/targetUrl';
 
 const injectedDiagnostics = `
@@ -289,6 +291,18 @@ function WebViewShell() {
           }}
           onMessage={(event) => {
             setLastMessage(event.nativeEvent.data);
+          }}
+          onShouldStartLoadWithRequest={(request) => {
+            if (!shouldOpenExternally(request.url)) return true;
+            setActionStatus(`External link: ${request.url}`);
+            void Linking.openURL(request.url).catch((error) => {
+              setLastMessage(JSON.stringify({
+                type: 'WEBVIEW_QA_EXTERNAL_LINK_ERROR',
+                url: request.url,
+                error: error instanceof Error ? error.message : String(error),
+              }, null, 2));
+            });
+            return false;
           }}
           onNavigationStateChange={onNavigationStateChange}
           style={styles.webview}

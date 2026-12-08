@@ -6,6 +6,8 @@ export interface StorageCheckResult {
   error?: string;
 }
 
+const INDEXED_DB_TIMEOUT_MS = 5000;
+
 export async function runStorageChecks(): Promise<StorageCheckResult[]> {
   const key = 'webview-qa-storage-check';
   const value = new Date().toISOString();
@@ -62,55 +64,158 @@ function checkCookie(key: string, value: string): StorageCheckResult {
   }
 }
 
-function checkIndexedDb(key: string, value: string): Promise<StorageCheckResult> {
+export function checkIndexedDb(key: string, value: string, timeoutMs = INDEXED_DB_TIMEOUT_MS): Promise<StorageCheckResult> {
   if (!window.indexedDB) {
     return Promise.resolve({ name: 'IndexedDB', supported: false, persisted: false });
   }
 
   return new Promise((resolve) => {
-    const request = window.indexedDB.open('webview-qa-console', 1);
-
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore('checks');
+    let settled = false;
+    let database: IDBDatabase | null = null;
+    const finish = (result: StorageCheckResult) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try {
+        database?.close();
+      } catch {
+        // Ignore close errors after aborted or failed transactions.
+      }
+      resolve(result);
     };
 
-    request.onerror = () => {
-      resolve({
+    const timer = setTimeout(() => {
+      finish({
+        name: 'IndexedDB',
+        supported: true,
+        persisted: false,
+        error: 'IndexedDB check timed out',
+      });
+    }, timeoutMs);
+
+    let request: IDBOpenDBRequest;
+    try {
+      request = window.indexedDB.open('webview-qa-console', 1);
+    } catch (error) {
+      finish({
         name: 'IndexedDB',
         supported: false,
         persisted: false,
-        error: request.error?.message,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return;
+    }
+
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains('checks')) {
+        request.result.createObjectStore('checks');
+      }
+    };
+
+    request.onblocked = () => {
+      finish({
+        name: 'IndexedDB',
+        supported: true,
+        persisted: false,
+        error: 'IndexedDB open blocked by another connection',
+      });
+    };
+
+    request.onerror = () => {
+      finish({
+        name: 'IndexedDB',
+        supported: false,
+        persisted: false,
+        error: request.error?.message ?? 'IndexedDB open failed',
       });
     };
 
     request.onsuccess = () => {
-      const database = request.result;
-      const transaction = database.transaction('checks', 'readwrite');
-      const store = transaction.objectStore('checks');
-      store.put(value, key);
+      database = request.result;
+      let transaction: IDBTransaction;
+      try {
+        transaction = database.transaction('checks', 'readwrite');
+        const store = transaction.objectStore('checks');
+        store.put(value, key);
+      } catch (error) {
+        finish({
+          name: 'IndexedDB',
+          supported: true,
+          persisted: false,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        return;
+      }
+
+      transaction.onerror = () => {
+        finish({
+          name: 'IndexedDB',
+          supported: true,
+          persisted: false,
+          error: transaction.error?.message ?? 'IndexedDB write failed',
+        });
+      };
+
+      transaction.onabort = () => {
+        finish({
+          name: 'IndexedDB',
+          supported: true,
+          persisted: false,
+          error: transaction.error?.message ?? 'IndexedDB write aborted',
+        });
+      };
 
       transaction.oncomplete = () => {
-        const readTransaction = database.transaction('checks', 'readonly');
-        const readRequest = readTransaction.objectStore('checks').get(key);
+        if (!database) return;
+        let readTransaction: IDBTransaction;
+        let readRequest: IDBRequest;
+        try {
+          readTransaction = database.transaction('checks', 'readonly');
+          readRequest = readTransaction.objectStore('checks').get(key);
+        } catch (error) {
+          finish({
+            name: 'IndexedDB',
+            supported: true,
+            persisted: false,
+            error: error instanceof Error ? error.message : String(error),
+          });
+          return;
+        }
+
+        readTransaction.onerror = () => {
+          finish({
+            name: 'IndexedDB',
+            supported: true,
+            persisted: false,
+            error: readTransaction.error?.message ?? 'IndexedDB read failed',
+          });
+        };
+
+        readTransaction.onabort = () => {
+          finish({
+            name: 'IndexedDB',
+            supported: true,
+            persisted: false,
+            error: readTransaction.error?.message ?? 'IndexedDB read aborted',
+          });
+        };
 
         readRequest.onsuccess = () => {
-          resolve({
+          finish({
             name: 'IndexedDB',
             supported: true,
             persisted: readRequest.result === value,
             value: readRequest.result,
           });
-          database.close();
         };
 
         readRequest.onerror = () => {
-          resolve({
+          finish({
             name: 'IndexedDB',
             supported: true,
             persisted: false,
-            error: readRequest.error?.message,
+            error: readRequest.error?.message ?? 'IndexedDB read request failed',
           });
-          database.close();
         };
       };
     };

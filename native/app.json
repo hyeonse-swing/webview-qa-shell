@@ -9,6 +9,9 @@
       "supportsTablet": true,
       "bundleIdentifier": "dev.webviewqa.shell",
       "infoPlist": {
+        "NSCameraUsageDescription": "WebView QA Shell accesses the camera when testing web camera and media capture flows.",
+        "NSMicrophoneUsageDescription": "WebView QA Shell accesses the microphone when testing web audio capture flows.",
+        "NSLocationWhenInUseUsageDescription": "WebView QA Shell accesses your location when testing web geolocation flows.",
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": true,
           "NSAllowsArbitraryLoadsInWebContent": true,
