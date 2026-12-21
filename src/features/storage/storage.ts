@@ -45,8 +45,9 @@ function checkWebStorage(kind: 'localStorage' | 'sessionStorage', key: string, v
 
 function checkCookie(key: string, value: string): StorageCheckResult {
   try {
-    document.cookie = `${key}=${encodeURIComponent(value)}; path=/; SameSite=Lax`;
-    const persisted = document.cookie.includes(`${key}=`);
+    const pair = `${key}=${encodeURIComponent(value)}`;
+    document.cookie = `${pair}; path=/; SameSite=Lax`;
+    const persisted = document.cookie.split(';').some(cookie => cookie.trim() === pair);
 
     return {
       name: 'cookie',
@@ -131,6 +132,11 @@ export function checkIndexedDb(key: string, value: string, timeoutMs = INDEXED_D
     };
 
     request.onsuccess = () => {
+      // A blocked or timed-out open can still succeed after the check has finished.
+      if (settled) {
+        request.result.close();
+        return;
+      }
       database = request.result;
       let transaction: IDBTransaction;
       try {

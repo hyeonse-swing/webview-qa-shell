@@ -17,7 +17,7 @@ pnpm launch:ios https://stage.example.com
 pnpm launch:android https://stage.example.com
 ```
 
-Use the exact staging URL provided by the user. If the URL does not start with `http://` or `https://`, the `launch` script will add `https://`.
+Use the exact staging URL provided by the user. For URLs without a scheme, the `launch` script uses HTTP for local hosts and HTTPS otherwise.
 
 ## Important Behavior
 

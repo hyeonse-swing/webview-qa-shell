@@ -26,6 +26,7 @@ USAGE
   exit 1
 fi
 
+shopt -s nocasematch
 if [[ "$RAW_URL" =~ ^https?:// ]]; then
   TARGET_URL="$RAW_URL"
 elif [[ "$RAW_URL" =~ ^(localhost|[A-Za-z0-9._-]+\.localhost|[A-Za-z0-9._-]+\.local|127(\.[0-9]{1,3}){3}|10(\.[0-9]{1,3}){3}|192\.168(\.[0-9]{1,3}){2}|172\.(1[6-9]|2[0-9]|3[01])(\.[0-9]{1,3}){2}|\[::1\])(:[0-9]+)?([/?#]|$) ]]; then
@@ -33,6 +34,7 @@ elif [[ "$RAW_URL" =~ ^(localhost|[A-Za-z0-9._-]+\.localhost|[A-Za-z0-9._-]+\.lo
 else
   TARGET_URL="https://$RAW_URL"
 fi
+shopt -u nocasematch
 
 export TARGET_URL
 

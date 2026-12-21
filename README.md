@@ -54,10 +54,11 @@ With Codex or another coding agent, ask:
 Open this staging URL in the iOS WebView: https://stage.example.com
 ```
 
-If the URL has no scheme, `https://` is added automatically:
+The launch commands and the in-app URL field use HTTPS for public hostnames and HTTP for local addresses such as `localhost`, `10.0.2.2`, private IPv4 addresses, and `.local` hostnames. To override the default, include the scheme.
 
 ```bash
 pnpm launch:ios stage.example.com
+pnpm launch:android 10.0.2.2:8080
 ```
 
 The older local workflow is still available. Start the target service first. By default the native shell opens:

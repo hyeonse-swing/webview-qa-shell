@@ -47,10 +47,11 @@ Android:
 pnpm launch:android https://stage.example.com
 ```
 
-주소 앞에 `https://`를 빼도 됩니다.
+실행 명령과 앱의 주소 입력란 모두 일반 도메인에는 HTTPS를, `localhost`나 `10.0.2.2` 같은 로컬 주소에는 HTTP를 붙입니다. 다른 방식으로 연결하려면 주소 앞에 `http://`나 `https://`를 직접 적으세요.
 
 ```bash
 pnpm launch:ios stage.example.com
+pnpm launch:android 10.0.2.2:8080
 ```
 
 ## 앱에서 확인할 것
@@ -62,7 +63,6 @@ pnpm launch:ios stage.example.com
 
 주소 입력란에서 다른 테스트 주소를 입력하고 `Load`를 누를 수 있습니다.
 
-- 일반 도메인은 `https://`를 생략해도 됩니다. 앱 입력란에서는 `localhost:8080`, `10.0.2.2:8080`, 사설 IP 같은 로컬 주소에 `http://`를 붙입니다.
 - 잘못된 주소는 입력란 아래에 이유가 표시됩니다. 현재 페이지는 그대로 유지됩니다.
 - `Start`는 앱을 실행할 때 지정한 시작 주소로 돌아갑니다. 스테이지 주소로 실행했다면 그 스테이지 주소로 돌아갑니다.
 - 페이지를 불러오지 못하면 `Retry`로 다시 시도할 수 있습니다. `QA`를 열지 않아도 오류 안내가 표시됩니다.
