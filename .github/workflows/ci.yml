@@ -82,6 +82,8 @@ jobs:
       - if: steps.registry.outputs.publish == 'true'
         run: npm publish ihyeon-webview-qa-shell-*.tgz --provenance --access public
       - run: node npm/verify-release.mjs verify ihyeon-webview-qa-shell-*.tgz
+        env:
+          REQUIRE_LATEST: ${{ steps.registry.outputs.publish }}
 
   release:
     needs: publish

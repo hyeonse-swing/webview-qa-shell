@@ -23,18 +23,19 @@ if (mode === 'gate') {
   console.log('publish=' + !existing);
 } else if (mode === 'verify') {
   for (let attempt = 0; ; attempt++) {
-    const latest = await get('/latest');
-    if (latest?.version === version) {
-      assert.equal(latest.dist.integrity, expected, 'Local and public archives differ');
-      assert.equal(latest.bin['webview-qa-shell'], 'cli.mjs');
-      const response = await fetch(latest.dist.tarball, { signal: AbortSignal.timeout(20000) });
+    // A retry of an existing tag may run after another version became latest.
+    const published = await get('/' + version);
+    if (published?.version === version && (process.env.REQUIRE_LATEST !== 'true' || (await get('/latest'))?.version === version)) {
+      assert.equal(published.dist.integrity, expected, 'Local and public archives differ');
+      assert.equal(published.bin['webview-qa-shell'], 'cli.mjs');
+      const response = await fetch(published.dist.tarball, { signal: AbortSignal.timeout(20000) });
       if (response.ok) {
         assert.equal(integrity(Buffer.from(await response.arrayBuffer())), expected);
         console.log(`${name}@${version} matches the tag and public archive`);
         break;
       }
     }
-    if (attempt >= 23) throw new Error('Could not verify npm latest and tarball');
+    if (attempt >= 23) throw new Error('Could not verify npm release and tarball');
     await wait(5000);
   }
 } else {
