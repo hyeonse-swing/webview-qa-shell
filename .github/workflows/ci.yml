@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -26,3 +27,78 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - run: pnpm --dir native typecheck
+
+  package:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-latest, node: 22 }
+          - { os: ubuntu-latest, node: 24 }
+          - { os: ubuntu-latest, node: 26 }
+          - { os: windows-latest, node: 24 }
+          - { os: macos-latest, node: 24 }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm pack ./npm
+      - run: node --test npm/cli.test.mjs
+      - name: Install the actual CLI archive
+        shell: bash
+        run: |
+          archive=$(pwd)/$(ls ihyeon-webview-qa-shell-*.tgz)
+          mkdir consumer && cd consumer && npm init -y >/dev/null
+          npm install --ignore-scripts --no-audit --no-fund "$archive"
+          npm exec --offline -- webview-qa-shell init "My QA"
+          test -f "My QA/pnpm-lock.yaml"
+          test -f "My QA/native/App.tsx"
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    needs: [verify, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm install --global npm@11.19.1
+      - name: Check the release archive
+        id: registry
+        run: |
+          npm pack ./npm
+          node npm/verify-release.mjs gate ihyeon-webview-qa-shell-*.tgz >> "$GITHUB_OUTPUT"
+      - if: steps.registry.outputs.publish == 'true'
+        run: npm publish ihyeon-webview-qa-shell-*.tgz --provenance --access public
+      - run: node npm/verify-release.mjs verify ihyeon-webview-qa-shell-*.tgz
+
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Create the matching GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --target "$GITHUB_SHA" \
+              --title "WebView QA Shell $GITHUB_REF_NAME" \
+              --notes "Install with \`npx @ihyeon/webview-qa-shell@${GITHUB_REF_NAME#v} init qa-shell\`. See the [setup guide](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.ko.md) for simulator requirements." \
+              --generate-notes
+          fi

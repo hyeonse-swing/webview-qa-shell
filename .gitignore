@@ -22,3 +22,8 @@ native/.expo/
 web-build/
 
 .omx/
+
+# Generated when packing the standalone CLI
+/npm/template.json
+/npm/LICENSE
+/npm/*.tgz

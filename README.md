@@ -1,6 +1,23 @@
-# WebView QA Console
+# WebView QA Shell
 
-Native WebView test harness for checking a web service inside Android WebView and iOS WKWebView.
+[한국어](https://github.com/hyeonse-swing/webview-qa-shell/blob/main/README.ko.md)
+
+Open a local or staging URL in iOS WKWebView or Android WebView. Inspect navigation and logs, switch between Edge and Safe layouts, and retry failed loads. The optional web console tests storage, permissions and viewport behavior on its own origin.
+
+## Create a project
+
+Use Node.js 22.13 or later and pnpm 10.11.0. Pick a new directory whose parent already exists.
+
+```sh
+npx @ihyeon/webview-qa-shell init qa-shell
+cd qa-shell
+pnpm install --frozen-lockfile
+pnpm run doctor
+```
+
+The generator has zero runtime dependencies. It copies the matching release into a new folder, leaves existing paths alone and never installs dependencies or starts a device for you. The generated project installs Expo, React Native and the web tooling separately.
+
+If you downloaded the [GitHub release](https://github.com/hyeonse-swing/webview-qa-shell/releases/latest), run the install and doctor commands in the extracted project. The [WebView Bridge Mock](https://www.npmjs.com/package/@ihyeon/webview-bridge-mock) package simulates app messages for browser tests. Both tools work independently.
 
 Korean quickstart for non-developers: [QUICKSTART-KO.md](./QUICKSTART-KO.md)
 

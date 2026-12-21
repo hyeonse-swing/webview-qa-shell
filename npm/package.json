@@ -1,0 +1,40 @@
+{
+  "name": "@ihyeon/webview-qa-shell",
+  "version": "0.1.5",
+  "description": "Create a standalone Expo WebView test app for iOS and Android, with an optional web diagnostics console.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "webview-qa-shell": "cli.mjs"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "files": [
+    "cli.mjs",
+    "template.json",
+    "LICENSE"
+  ],
+  "scripts": {
+    "prepack": "node prepare.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyeonse-swing/webview-qa-shell.git",
+    "directory": "npm"
+  },
+  "bugs": {
+    "url": "https://github.com/hyeonse-swing/webview-qa-shell/issues"
+  },
+  "homepage": "https://github.com/hyeonse-swing/webview-qa-shell#readme",
+  "keywords": [
+    "webview",
+    "qa",
+    "ios",
+    "android",
+    "expo"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

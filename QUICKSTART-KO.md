@@ -4,6 +4,8 @@
 
 처음 설치하는 사람은 먼저 [SETUP-KO.md](./SETUP-KO.md)를 확인하세요.
 
+새 폴더에 만들려면 `npx @ihyeon/webview-qa-shell init qa-shell`을 실행하고 `cd qa-shell`로 이동하세요. GitHub 압축본이 이미 있으면 압축을 푼 폴더를 사용하세요. [설치와 실행 순서](README.ko.md)에서 자세히 볼 수 있어요.
+
 ## Codex에 이렇게 요청하세요
 
 iOS로 열기:
