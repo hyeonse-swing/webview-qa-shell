@@ -1,6 +1,6 @@
 {
   "name": "@ihyeon/webview-qa-shell",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Create a standalone Expo WebView test app for iOS and Android, with an optional web diagnostics console.",
   "license": "MIT",
   "type": "module",
