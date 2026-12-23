@@ -210,3 +210,31 @@ describe('doctor script resilience', () => {
     expect(output).toContain('Exit status:');
   });
 });
+
+describe('direct Android commands', () => {
+  const sdkScript = path.join(repositoryRoot, 'scripts', 'android-sdk.sh');
+  it('uses the chosen SDK for AVD listing, including paths with spaces', () => {
+    const { environment } = createDoctorFixture({ avds: 'Test_Phone' });
+    const sdk = path.join(environment.ANDROID_HOME, 'alternative SDK');
+    mkdirSync(path.join(sdk, 'emulator'), { recursive: true });
+    writeExecutable(path.join(sdk, 'emulator', 'emulator'), '#!/bin/sh\nprintf "%s" "$ANDROID_HOME|$ANDROID_SDK_ROOT|$1"\n');
+    for (const overrides of [
+      { ANDROID_HOME: sdk, ANDROID_SDK_ROOT: 'ignored' },
+      { ANDROID_HOME: '', ANDROID_SDK_ROOT: sdk },
+    ]) {
+      const result = spawnSync('/bin/bash', [sdkScript, 'avds'], {
+        env: { ...environment, ...overrides }, encoding: 'utf8',
+      });
+      expect(result.status).toBe(0);
+      expect(result.stdout).toBe(sdk + '|' + sdk + '|-list-avds');
+    }
+  });
+
+  it('passes the same SDK location to Expo', () => {
+    const { environment } = createDoctorFixture();
+    writeExecutable(path.join(environment.PATH, 'pnpm'), '#!/bin/sh\nprintf "%s" "$ANDROID_HOME|$ANDROID_SDK_ROOT|$*"\n');
+    const result = spawnSync('/bin/bash', [sdkScript, 'start', '--offline'], { env: environment, encoding: 'utf8' });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe([environment.ANDROID_HOME, environment.ANDROID_HOME, '--dir native android --offline'].join('|'));
+  });
+});

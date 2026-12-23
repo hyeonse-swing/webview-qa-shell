@@ -2,8 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "${BASH_SOURCE[0]%/*}/.." && pwd)"
-ANDROID_SDK_DEFAULT="$HOME/Library/Android/sdk"
-ANDROID_SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$ANDROID_SDK_DEFAULT}}"
+source "$ROOT_DIR/scripts/android-sdk.sh"
 COMMON_MISSING=0
 
 print_setup_hint() {

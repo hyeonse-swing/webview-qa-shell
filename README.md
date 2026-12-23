@@ -110,6 +110,12 @@ pnpm android:avds
 
 If Node.js or pnpm is missing, run `bash scripts/doctor.sh` directly. The doctor continues through all checks when an individual tool fails and reports dependency installation state as well as available simulators/emulators.
 
+All Android commands use `ANDROID_HOME`, then `ANDROID_SDK_ROOT`, then the standard SDK location for the host OS. Paths with spaces are supported.
+
+For an optional native Android build, the Expo prebuild plugin selects Gradle 8.14.3 for the stock Gradle 9.0.0 wrapper with React Native 0.83.6. Its Foojay plugin relies on a Gradle API removed in 9. Expo Go does not require a Gradle build.
+
+This test app permits HTTP in Android native builds so it can reach local development servers on the emulator or LAN. Use HTTPS for sensitive data. For HTTPS-only Android release builds, set `usesCleartextTraffic` to `false` in the plugin options in `native/app.json` before prebuild. Debug builds retain Expo’s HTTP access for Metro.
+
 Pick a specific simulator or AVD:
 
 ```bash

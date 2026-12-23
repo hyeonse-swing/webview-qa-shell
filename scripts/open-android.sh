@@ -2,8 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ANDROID_SDK_DEFAULT="$HOME/Library/Android/sdk"
-ANDROID_SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$ANDROID_SDK_DEFAULT}}"
+source "$ROOT_DIR/scripts/android-sdk.sh"
 EXPO_PORT="${EXPO_PORT:-19000}"
 TARGET_PORT="${TARGET_PORT:-8080}"
 

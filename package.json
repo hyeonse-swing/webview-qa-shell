@@ -1,7 +1,7 @@
 {
   "name": "webview-qa-console",
   "private": true,
-  "version": "0.1.6",
+  "version": "0.1.7",
   "type": "module",
   "packageManager": "pnpm@10.11.0",
   "scripts": {
@@ -15,14 +15,14 @@
     "e2e": "playwright test",
     "native:start": "pnpm --dir native start",
     "native:ios": "pnpm --dir native ios",
-    "native:android": "ANDROID_HOME=\"$HOME/Library/Android/sdk\" ANDROID_SDK_ROOT=\"$HOME/Library/Android/sdk\" PATH=\"$HOME/Library/Android/sdk/emulator:$HOME/Library/Android/sdk/platform-tools:$PATH\" pnpm --dir native android",
+    "native:android": "bash scripts/android-sdk.sh start",
     "launch": "bash scripts/launch.sh",
     "launch:ios": "bash scripts/launch.sh ios",
     "launch:android": "bash scripts/launch.sh android",
     "open:ios": "bash scripts/open-ios.sh",
     "open:android": "bash scripts/open-android.sh",
     "doctor": "bash scripts/doctor.sh",
-    "android:avds": "\"$HOME/Library/Android/sdk/emulator/emulator\" -list-avds"
+    "android:avds": "bash scripts/android-sdk.sh avds"
   },
   "dependencies": {
     "lucide-react": "^0.561.0",

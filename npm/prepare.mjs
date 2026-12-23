@@ -19,7 +19,7 @@ const required = new Set([
   '.gitignore', 'LICENSE', 'README.md', 'README.ko.md', 'QUICKSTART-KO.md', 'SETUP-KO.md',
   'index.html', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'playwright.config.ts',
   'tsconfig.json', 'tsconfig.app.json', 'tsconfig.node.json', 'vite.config.ts', 'vitest.config.ts',
-  'native/app.json', 'native/package.json', 'native/tsconfig.json', 'native/App.tsx',
+  'native/app.json', 'native/package.json', 'native/tsconfig.json', 'native/App.tsx', 'native/withAndroidBuild.cjs', 'scripts/android-sdk.sh',
   'public/favicon.svg', 'scripts/doctor.sh', 'scripts/launch.sh', 'scripts/open-android.sh',
   'scripts/open-ios.sh', 'src/main.tsx', 'tests/qa-console.spec.ts',
 ]);

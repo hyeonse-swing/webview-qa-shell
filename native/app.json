@@ -2,7 +2,8 @@
   "expo": {
     "name": "WebView QA Shell",
     "slug": "webview-qa-shell",
-    "version": "0.1.6",
+    "version": "0.1.7",
+    "plugins": [["./withAndroidBuild.cjs", { "usesCleartextTraffic": true }]],
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -26,7 +27,6 @@
     },
     "android": {
       "package": "dev.webviewqa.shell",
-      "usesCleartextTraffic": true,
       "permissions": [
         "android.permission.INTERNET",
         "android.permission.CAMERA",
