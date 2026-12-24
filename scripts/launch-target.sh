@@ -22,4 +22,6 @@ JS
   unset TARGET_URL EXPO_PUBLIC_TARGET_URL EXPO_PUBLIC_TARGET_PORT EXPO_PUBLIC_QA_PORT
   # Target settings come from the runtime endpoint, including when a local .env exists.
   export EXPO_NO_DOTENV=1 EXPO_NO_CLIENT_ENV_VARS=1
+  # Expo advertises 127.0.0.1 for --localhost. Bind on the same loopback family.
+  export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--dns-result-order=ipv4first"
 }

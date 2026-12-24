@@ -19,6 +19,7 @@ describe('launch URL matches the native URL field', () => {
 ROOT_DIR=$(cd "$(dirname "$0")/.." && pwd)
 source "$ROOT_DIR/scripts/launch-target.sh"
 prepare_launch_target localhost
+[[ "$NODE_OPTIONS" == *--dns-result-order=ipv4first ]]
 [[ -z "\${TARGET_URL:-}\${EXPO_PUBLIC_TARGET_URL:-}" && "$EXPO_NO_CLIENT_ENV_VARS" == "1" ]]
 printf "%s" "$WEBVIEW_QA_LAUNCH_TARGET" > "$ROOT_DIR/session-target"`;
     writeFileSync(join(dir, 'scripts', 'open-ios.sh'), openScript);

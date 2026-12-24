@@ -35,7 +35,7 @@ if (mode === 'gate') {
         break;
       }
     }
-    if (attempt >= 23) throw new Error('Could not verify npm release and tarball');
+    if (attempt >= 119) throw new Error('Could not verify npm release and tarball');
     await wait(5000);
   }
 } else {
