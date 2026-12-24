@@ -37,8 +37,8 @@ Open that directory and run:
   pnpm run doctor
 
 With Xcode or an Android emulator set up, choose a platform:
-  pnpm launch:ios https://example.com
-  pnpm launch:android https://example.com
+  pnpm --silent launch:ios https://example.com
+  pnpm --silent launch:android https://example.com
 
 See README.md or QUICKSTART-KO.md for setup and the optional web console.`);
 }

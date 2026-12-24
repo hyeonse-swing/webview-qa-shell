@@ -2,8 +2,10 @@
   "expo": {
     "name": "WebView QA Shell",
     "slug": "webview-qa-shell",
-    "version": "0.1.7",
-    "plugins": [["./withAndroidBuild.cjs", { "usesCleartextTraffic": true }]],
+    "version": "0.1.8",
+    "plugins": [
+      "./withAndroidBuild.cjs"
+    ],
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -14,14 +16,7 @@
         "NSMicrophoneUsageDescription": "WebView QA Shell accesses the microphone when testing web audio capture flows.",
         "NSLocationWhenInUseUsageDescription": "WebView QA Shell accesses your location when testing web geolocation flows.",
         "NSAppTransportSecurity": {
-          "NSAllowsArbitraryLoads": true,
-          "NSAllowsArbitraryLoadsInWebContent": true,
-          "NSExceptionDomains": {
-            "localhost": {
-              "NSExceptionAllowsInsecureHTTPLoads": true,
-              "NSIncludesSubdomains": true
-            }
-          }
+          "NSAllowsLocalNetworking": true
         }
       }
     },
@@ -34,8 +29,9 @@
         "android.permission.ACCESS_FINE_LOCATION"
       ]
     },
-    "extra": {
-      "defaultLocalPort": 8080
-    }
+    "platforms": [
+      "ios",
+      "android"
+    ]
   }
 }

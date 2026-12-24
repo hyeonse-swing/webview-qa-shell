@@ -6,11 +6,8 @@ EXPO_PORT="${EXPO_PORT:-19000}"
 TARGET_PORT="${TARGET_PORT:-8080}"
 SIMULATOR_NAME="${SIMULATOR_NAME:-}"
 
-if [[ -n "${TARGET_URL:-}" ]]; then
-  export EXPO_PUBLIC_TARGET_URL="$TARGET_URL"
-else
-  export EXPO_PUBLIC_TARGET_PORT="$TARGET_PORT"
-fi
+source "$ROOT_DIR/scripts/launch-target.sh"
+prepare_launch_target "localhost"
 
 if ! command -v xcrun >/dev/null 2>&1; then
   echo "xcrun not found. Install Xcode command line tools or open Xcode once."
@@ -41,11 +38,7 @@ SIMULATOR_LABEL="$(xcrun simctl list devices available | grep "$SIMULATOR_ID" | 
 
 echo "iOS simulator: $SIMULATOR_LABEL"
 echo "Expo port: $EXPO_PORT"
-if [[ -n "${TARGET_URL:-}" ]]; then
-  echo "WebView target: $TARGET_URL"
-else
-  echo "WebView target: http://localhost:$TARGET_PORT"
-fi
+echo "WebView target configured for the local Expo session."
 
 if [[ "${DRY_RUN:-0}" == "1" ]]; then
   echo "DRY_RUN=1, not launching Expo."
@@ -57,4 +50,4 @@ open -a Simulator
 xcrun simctl bootstatus "$SIMULATOR_ID" -b
 
 cd "$ROOT_DIR"
-pnpm --dir native exec expo start --ios --clear --port "$EXPO_PORT"
+pnpm --dir native exec expo start --ios --localhost --clear --port "$EXPO_PORT"

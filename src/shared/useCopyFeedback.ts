@@ -14,10 +14,8 @@ export function useCopyFeedback(source: string, success: string, failure: string
       await copyText(text);
       addLog(source, 'success', success);
       setFeedback({ text: success, failed: false, pending: false });
-    } catch (error) {
-      addLog(source, 'error', failure, {
-        error: error instanceof Error ? error.message : String(error),
-      });
+    } catch {
+      addLog(source, 'error', failure);
       setFeedback({ text: failure, failed: true, pending: false });
     } finally {
       copying.current = false;

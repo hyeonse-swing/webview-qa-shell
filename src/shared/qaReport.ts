@@ -1,12 +1,52 @@
 import { formatJson } from './format';
 import type { LogEntry, RuntimeSnapshot } from './types';
 
+const LOG_SOURCES = new Set([
+  'system', 'report', 'logs', 'runtime', 'console', 'window', 'bridge', 'platform',
+  'viewport', 'permissions', 'deeplink', 'upload', 'navigation', 'forms', 'storage',
+]);
+const LOG_LEVELS = new Set(['info', 'success', 'warning', 'error']);
+const PLATFORMS = new Set(['android', 'ios', 'desktop', 'unknown']);
+
+export function createShareableLogs(logs: LogEntry[]) {
+  return logs.map(({ timestamp, source, level }) => ({
+    timestamp: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(timestamp) ? timestamp : undefined,
+    source: LOG_SOURCES.has(source) ? source : 'other',
+    level: LOG_LEVELS.has(level) ? level : 'info',
+  }));
+}
+
 export function createQaReport(snapshot: RuntimeSnapshot, logs: LogEntry[]) {
+  const { viewport, safeArea, storage, nativeBridge } = snapshot;
   return {
     title: 'WebView QA Console Report',
     generatedAt: new Date().toISOString(),
-    snapshot,
-    logs: logs.slice(0, 80),
+    snapshot: {
+      platformGuess: PLATFORMS.has(snapshot.platformGuess) ? snapshot.platformGuess : 'unknown',
+      online: snapshot.online === true,
+      cookieEnabled: snapshot.cookieEnabled === true,
+      devicePixelRatio: snapshot.devicePixelRatio,
+      viewport: {
+        innerWidth: viewport.innerWidth,
+        innerHeight: viewport.innerHeight,
+        visualWidth: viewport.visualWidth,
+        visualHeight: viewport.visualHeight,
+      },
+      safeArea: {
+        top: safeArea.top, right: safeArea.right, bottom: safeArea.bottom, left: safeArea.left,
+      },
+      storage: {
+        localStorage: storage.localStorage === true,
+        sessionStorage: storage.sessionStorage === true,
+        indexedDB: storage.indexedDB === true,
+      },
+      nativeBridge: {
+        androidObject: nativeBridge.androidObject === true,
+        iosHandlerCount: nativeBridge.iosMessageHandlers.length,
+        reactNativeWebView: nativeBridge.reactNativeWebView === true,
+      },
+    },
+    logs: createShareableLogs(logs.slice(0, 80)),
   };
 }
 

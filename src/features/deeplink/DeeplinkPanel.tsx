@@ -11,7 +11,7 @@ export function DeeplinkPanel({ addLog }: DeeplinkPanelProps) {
     const target = deeplinkTargets[index];
     const startedAt = performance.now();
 
-    addLog('deeplink', 'info', `Opening ${target.label}`, target);
+    addLog('deeplink', 'info', `Opening ${target.label}`);
 
     setTimeout(() => {
       addLog('deeplink', 'warning', `Fallback timer reached for ${target.label}`, {

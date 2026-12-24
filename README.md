@@ -25,7 +25,7 @@ Setup guide for first-time iOS/Android simulator users: [SETUP-KO.md](./SETUP-KO
 
 The project has two layers:
 
-- Root web app: optional QA Console served at `http://localhost:8090` by default.
+- Root web app: optional QA Console served at `http://127.0.0.1:8090` by default.
 - `native/`: Expo React Native app that opens the target service in `react-native-webview`.
 
 Port ownership:
@@ -44,7 +44,7 @@ pnpm dev:qa
 Default URL:
 
 ```text
-http://localhost:8090
+http://127.0.0.1:8090
 ```
 
 If port `8090` is already occupied, use a temporary port for local verification:
@@ -53,7 +53,13 @@ If port `8090` is already occupied, use a temporary port for local verification:
 QA_PORT=8091 pnpm dev:qa
 ```
 
-The default QA console port is `8090`; `QA_PORT` is only a fallback for local conflicts.
+`dev:qa` and `preview:qa` listen on loopback by default. Set `QA_ALLOW_LAN=1` for a console session you want to open from another device on a trusted local network.
+
+```bash
+QA_ALLOW_LAN=1 pnpm dev:qa
+```
+
+Copy Report and Copy logs share a summary of event categories, levels, and times. The report also includes viewport and capability checks. The local event stream shows IME text length, file count and type, and console severity without capturing text, filenames, or console arguments.
 
 ## Run The Native App
 
@@ -61,8 +67,8 @@ For non-developers or agent-driven usage, pass the staging URL directly:
 
 ```bash
 pnpm install
-pnpm launch:ios https://stage.example.com
-pnpm launch:android https://stage.example.com
+pnpm --silent launch:ios https://stage.example.com
+pnpm --silent launch:android https://stage.example.com
 ```
 
 With Codex or another coding agent, ask:
@@ -71,11 +77,11 @@ With Codex or another coding agent, ask:
 Open this staging URL in the iOS WebView: https://stage.example.com
 ```
 
-The launch commands and the in-app URL field use HTTPS for public hostnames and HTTP for local addresses such as `localhost`, `10.0.2.2`, private IPv4 addresses, and `.local` hostnames. To override the default, include the scheme.
+The launch commands and the in-app URL field require HTTPS for remote targets. Local addresses such as `localhost`, `10.0.2.2`, private IPv4 addresses, and `.local` hostnames default to HTTP. You can explicitly use HTTPS for those addresses.
 
 ```bash
-pnpm launch:ios stage.example.com
-pnpm launch:android 10.0.2.2:8080
+pnpm --silent launch:ios stage.example.com
+pnpm --silent launch:android 10.0.2.2:8080
 ```
 
 The older local workflow is still available. Start the target service first. By default the native shell opens:
@@ -90,7 +96,7 @@ The native shell can switch the WebView frame between two modes from the `QA` ov
 
 Tap `QA` to open the controls and `Hide` to return to the WebView. The `QA` button can be dragged to another screen position if it covers content.
 
-The URL field defaults bare staging hostnames to HTTPS. In this field, loopback, private IPv4, and `.local` hostnames default to HTTP for local development. Explicit HTTP/HTTPS links keep their paths and query strings unchanged; invalid input displays a message without replacing the page.
+Launch and in-app URL entry reject embedded user credentials and standard authentication parameters such as `access_token` or `code`. Safe path, query, and fragment values are passed through for navigation. Sign in on the page when the test needs authentication. The launcher passes the target through the loopback Expo session at runtime. Bundles and QA diagnostics contain no launch URL. To avoid printing the target as a package manager argument, pass it as `TARGET_URL` to an `open` command as shown below.
 
 `Start` returns to the URL used to launch the app, including a staging URL. Network and main-page HTTP failures remain visible with a `Retry` action even when the QA panel is closed. Android subresource SSL errors are reported in diagnostics without blocking the whole page. On Android, hardware Back closes an open QA panel first, then navigates WebView history. The panel scrolls on short or landscape screens.
 
@@ -112,9 +118,9 @@ If Node.js or pnpm is missing, run `bash scripts/doctor.sh` directly. The doctor
 
 All Android commands use `ANDROID_HOME`, then `ANDROID_SDK_ROOT`, then the standard SDK location for the host OS. Paths with spaces are supported.
 
-For an optional native Android build, the Expo prebuild plugin selects Gradle 8.14.3 for the stock Gradle 9.0.0 wrapper with React Native 0.83.6. Its Foojay plugin relies on a Gradle API removed in 9. Expo Go does not require a Gradle build.
+For an optional native Android build, the Expo prebuild plugin selects Gradle 8.14.3 for the stock Gradle 9.0.0 wrapper with React Native 0.83.10. Its Foojay plugin relies on a Gradle API removed in 9. Expo Go does not require a Gradle build.
 
-This test app permits HTTP in Android native builds so it can reach local development servers on the emulator or LAN. Use HTTPS for sensitive data. For HTTPS-only Android release builds, set `usesCleartextTraffic` to `false` in the plugin options in `native/app.json` before prebuild. Debug builds retain Expo’s HTTP access for Metro.
+Separate Android builds permit HTTP for loopback and the Android emulator host by default. To test a specific private IPv4 address or `.local` hostname over HTTP, configure `["./withAndroidBuild.cjs", { "localHttpHosts": ["192.168.1.20"] }]` in `native/app.json` and rebuild. Separate iOS builds use the system's local-network ATS setting. Expo Go supplies its own native network settings, and the Shell enforces the local HTTP navigation rule there too.
 
 Pick a specific simulator or AVD:
 
@@ -139,8 +145,7 @@ TARGET_URL="https://example.com" pnpm open:android
 
 Physical device:
 
-- iOS: enter `http://<mac-lan-ip>:8080` in the native app URL field.
-- Android: enter `http://<mac-lan-ip>:8080` in the native app URL field.
+Enter the service URL in the native app. For Android builds using an HTTP LAN URL, add the host to `localHttpHosts` before building.
 
 For web safe-area checks, the target page should include:
 

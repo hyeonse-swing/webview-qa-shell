@@ -1,25 +1,62 @@
 const HTTP_SCHEME = /^https?:\/\//i;
 const HOST_WITH_PORT = /^[^/?#]+:\d+(?:[/?#]|$)/;
+const HTTP_AUTHORITY = /^https?:\/\/([^/?#]+)/i;
+const LOCAL_HOST = /^(?:localhost|[\w.-]+\.localhost|[\w.-]+\.local|127(?:\.\d{1,3}){3}|10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}|\[::1\])$/i;
+
+export function allowsWebNavigation(url: string): boolean {
+  url = url.trim();
+  if (!/^http:/i.test(url)) return true;
+  const authority = HTTP_AUTHORITY.exec(url)?.[1];
+  if (!authority || authority.includes('@')) return false;
+  const parts = /^(\[[\da-f:.]+\]|[^:[\]]+)(?::\d+)?$/i.exec(authority);
+  return parts ? LOCAL_HOST.test(parts[1]) : false;
+}
+
+export function describeTarget(url: string): string {
+  if (/^https:/i.test(url)) return 'HTTPS page';
+  if (/^http:/i.test(url) && allowsWebNavigation(url)) return 'local HTTP page';
+  return 'WebView page';
+}
+
+function hasCredentialParameter(value: string): boolean {
+  // Inspect encoded names and nested redirect values, without rewriting the target.
+  for (let layer = 0; layer < 6; layer++) {
+    for (const [, name] of value.matchAll(/(?:[?&#;])([^?&#;=]+)=/g)) {
+      const key = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (/^(?:auth|apikey|key|code|pass|pwd|jwt|sso|sig|session|sid|cookie)$/.test(key) ||
+          /(?:token|password|passwd|secret|credential|signature|authorization|sessionid|apikey|accesskey)$/.test(key)) {
+        return true;
+      }
+    }
+    const decoded = value.replace(/%([a-f0-9]{2})/gi, (_, octet: string) => String.fromCharCode(parseInt(octet, 16)));
+    if (decoded === value) return false;
+    value = decoded;
+  }
+  return true;
+}
 
 /** Keep the supplied path/query intact, including encoded values used by staging links. */
 export function normalizeTargetUrl(value: string): string {
   const trimmed = value.trim();
   if (!trimmed) throw new Error('Enter a URL to load.');
-  if (/[\s\\]/.test(trimmed)) throw new Error('Remove spaces or backslashes from the URL.');
+  if (/[\x00-\x20\x7f\s\\]/.test(trimmed)) throw new Error('Remove spaces or backslashes from the URL.');
 
   let target = trimmed;
   if (!HTTP_SCHEME.test(target)) {
     if (/^https?:/i.test(target) || (/^[a-z][a-z\d+.-]*:/i.test(target) && !HOST_WITH_PORT.test(target))) {
       throw new Error('Use an http:// or https:// URL.');
     }
-    const localHost = /^(?:localhost|[\w.-]+\.localhost|[\w.-]+\.local|127(?:\.\d{1,3}){3}|10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}|\[::1\])(?::\d+)?(?:[/?#]|$)/i;
-    target = `${localHost.test(target) ? 'http' : 'https'}://${target}`;
+    const host = target.match(/^(\[[\da-f:.]+\]|[^:/?#]+)/i)?.[1] ?? '';
+    target = `${LOCAL_HOST.test(host) ? 'http' : 'https'}://${target}`;
   }
 
   // React Native's URL implementation does not validate malformed input consistently.
-  const authority = target.match(/^https?:\/\/([^/?#]+)/i)?.[1];
-  const hostPort = authority?.slice(authority.lastIndexOf('@') + 1);
-  const parts = hostPort?.match(/^(\[[\da-f:.]+\]|[^:[\]]+)(?::(\d+))?$/i);
+  const match = HTTP_AUTHORITY.exec(target);
+  const authority = match?.[1];
+  if (authority?.includes('@') || (match && hasCredentialParameter(target.slice(match[0].length)))) {
+    throw new Error('Remove credentials and authentication parameters from the URL.');
+  }
+  const parts = authority?.match(/^(\[[\da-f:.]+\]|[^:[\]]+)(?::(\d+))?$/i);
   if (!parts) throw new Error('Enter a valid hostname and optional port.');
 
   const [, host, port] = parts;
@@ -36,6 +73,7 @@ export function normalizeTargetUrl(value: string): string {
     throw new Error('Use a port between 1 and 65535.');
   }
 
+  if (!allowsWebNavigation(target)) throw new Error('Use HTTPS for targets outside your local network.');
   return target;
 }
 

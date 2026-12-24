@@ -37,7 +37,7 @@ test('create a version-matched app without installing anything or overwriting a 
     const data = JSON.parse(readFileSync(join(dest, manifest)));
     assert.equal((data.expo ?? data).version, version);
   }
-  for (const file of ['pnpm-lock.yaml', '.gitignore', 'native/App.tsx', 'native/withAndroidBuild.cjs', 'scripts/android-sdk.sh', 'scripts/launch.sh', 'src/main.tsx']) {
+  for (const file of ['pnpm-lock.yaml', '.gitignore', 'native/App.tsx', 'native/metro.config.cjs', 'native/withAndroidBuild.cjs', 'scripts/android-sdk.sh', 'scripts/launch-target.sh', 'scripts/launch.sh', 'src/main.tsx']) {
     assert.equal(readFileSync(join(dest, file), 'utf8'), readFileSync(new URL('../' + file, import.meta.url), 'utf8').replaceAll('\r\n', '\n'));
   }
   for (const file of ['.git', '.github', '.env', '.npmrc', 'npm', 'node_modules', 'AGENTS.md', 'CLAUDE.md']) {

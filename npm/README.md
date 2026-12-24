@@ -22,11 +22,11 @@ The generator has zero runtime dependencies. It copies the matching release into
 Set up a simulator in Xcode on macOS or an Android Virtual Device with Android Studio. The launch scripts use Bash and default to the Android SDK location on macOS. Set `ANDROID_HOME` for a different location. Check the platform details in the doctor output before launching.
 
 ```sh
-pnpm launch:ios https://example.com
-pnpm launch:android https://example.com
+pnpm --silent launch:ios https://example.com
+pnpm --silent launch:android https://example.com
 ```
 
-Run the command for your platform. The simulator or emulator needs Expo Go compatible with Expo SDK 55. An Android emulator can reach the host at `10.0.2.2`. For the optional console run `pnpm dev:qa` and open port 8090.
+Run the command for your platform. The simulator or emulator needs Expo Go compatible with Expo SDK 55. An Android emulator can reach the host at `10.0.2.2`. Use HTTPS for remote targets and sign in after loading the page. For the optional console run `pnpm dev:qa` and open `http://127.0.0.1:8090`. Run `QA_ALLOW_LAN=1 pnpm dev:qa` to allow access from another device on your local network.
 
 Use [WebView Bridge Mock](https://www.npmjs.com/package/@ihyeon/webview-bridge-mock) to simulate native replies in a browser test. Use Shell to check the page inside a native WebView. Each works independently.
 

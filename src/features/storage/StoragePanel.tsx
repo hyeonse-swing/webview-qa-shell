@@ -13,7 +13,7 @@ export function StoragePanel({ addLog }: StoragePanelProps) {
   const run = async () => {
     const next = await runStorageChecks();
     setResults(next);
-    addLog('storage', 'success', 'Storage checks completed', next);
+    addLog('storage', 'success', 'Storage checks completed', next.map(({ name, supported, persisted }) => ({ name, supported, persisted })));
   };
 
   return (
@@ -37,7 +37,7 @@ export function StoragePanel({ addLog }: StoragePanelProps) {
             <div className="table-row" key={result.name}>
               <div className="table-row__title">
                 <strong>{result.name}</strong>
-                <small>{result.error ?? result.value ?? 'no value'}</small>
+                <small>{result.error ? 'Check failed' : result.persisted ? 'Value verified' : 'No matching value'}</small>
               </div>
               <span className={result.supported ? 'status status--pass' : 'status status--fail'}>
                 {result.supported ? 'supported' : 'blocked'}

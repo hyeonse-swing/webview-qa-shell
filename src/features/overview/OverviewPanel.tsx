@@ -17,8 +17,12 @@ export function OverviewPanel({ snapshot, logs, addLog, refreshSnapshot }: Overv
   const { copy, feedback } = useCopyFeedback('report', 'Copied QA report', 'Could not copy QA report', addLog);
 
   const sendBridgeProbe = () => {
-    const bridge = postToNativeBridge({ type: 'WEBVIEW_QA_PROBE', snapshot });
-    addLog('bridge', 'info', 'Sent native bridge probe where available', bridge);
+    const bridge = postToNativeBridge({ type: 'WEBVIEW_QA_PROBE' });
+    addLog('bridge', 'info', 'Sent native bridge probe where available', {
+      androidObject: bridge.androidObject,
+      iosHandlerCount: bridge.iosMessageHandlers.length,
+      reactNativeWebView: bridge.reactNativeWebView,
+    });
   };
 
   return (

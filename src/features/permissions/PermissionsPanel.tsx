@@ -54,10 +54,8 @@ export function PermissionsPanel({ addLog }: PermissionsPanelProps) {
 
       addLog('permissions', 'success', `Permission request finished: ${name}`);
       await scan();
-    } catch (error) {
-      addLog('permissions', 'error', `Permission request failed: ${name}`, {
-        error: error instanceof Error ? error.message : String(error),
-      });
+    } catch {
+      addLog('permissions', 'error', `Permission request failed: ${name}`);
     }
   };
 

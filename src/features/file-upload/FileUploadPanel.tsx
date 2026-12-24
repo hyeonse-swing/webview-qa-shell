@@ -1,6 +1,5 @@
 import { useState, type ChangeEvent, type InputHTMLAttributes } from 'react';
 import { FileUp } from 'lucide-react';
-import { formatBytes } from '../../shared/format';
 import type { AddLog } from '../logs/logStore';
 
 interface FileUploadPanelProps {
@@ -8,10 +7,7 @@ interface FileUploadPanelProps {
 }
 
 interface FileRecord {
-  name: string;
-  size: string;
   type: string;
-  lastModified: string;
 }
 
 const uploadRows: Array<{ label: string; props: InputHTMLAttributes<HTMLInputElement> }> = [
@@ -28,11 +24,10 @@ export function FileUploadPanel({ addLog }: FileUploadPanelProps) {
 
   const onChange = (event: ChangeEvent<HTMLInputElement>, label: string) => {
     const selected = Array.from(event.target.files ?? []).map((file) => ({
-      name: file.name,
-      size: formatBytes(file.size),
-      type: file.type || 'unknown',
-      lastModified: new Date(file.lastModified).toISOString(),
+      type: /^(?:image|video|audio|text)\//.exec(file.type)?.[0].slice(0, -1) ??
+        (file.type === 'application/pdf' ? 'PDF' : 'other'),
     }));
+    event.currentTarget.value = '';
 
     setFiles(selected);
     addLog('upload', selected.length ? 'success' : 'warning', `${label}: ${selected.length} file(s) selected`, selected);
@@ -64,14 +59,12 @@ export function FileUploadPanel({ addLog }: FileUploadPanelProps) {
           <p className="muted">No files selected yet.</p>
         ) : (
           <div className="table-list">
-            {files.map((file) => (
-              <div className="table-row" key={`${file.name}-${file.lastModified}`}>
+            {files.map((file, index) => (
+              <div className="table-row" key={index}>
                 <div className="table-row__title">
-                  <strong>{file.name}</strong>
+                  <strong>File {index + 1}</strong>
                   <small>{file.type}</small>
                 </div>
-                <span className="status">{file.size}</span>
-                <span className="status">{file.lastModified}</span>
               </div>
             ))}
           </div>

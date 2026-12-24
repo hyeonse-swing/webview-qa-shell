@@ -8,18 +8,21 @@ export function installConsoleCapture(addLog: AddLog) {
   };
 
   console.log = (...args: unknown[]) => {
-    original.log(...args);
-    addLog('console', 'info', stringifyConsoleArgs(args));
+    const message = 'Console log';
+    original.log(message);
+    addLog('console', 'info', message, { argumentCount: args.length });
   };
 
   console.warn = (...args: unknown[]) => {
-    original.warn(...args);
-    addLog('console', 'warning', stringifyConsoleArgs(args));
+    const message = 'Console warning';
+    original.warn(message);
+    addLog('console', 'warning', message, { argumentCount: args.length });
   };
 
   console.error = (...args: unknown[]) => {
-    original.error(...args);
-    addLog('console', 'error', stringifyConsoleArgs(args));
+    const message = 'Console error';
+    original.error(message);
+    addLog('console', 'error', message, { argumentCount: args.length });
   };
 
   return () => {
@@ -27,17 +30,4 @@ export function installConsoleCapture(addLog: AddLog) {
     console.warn = original.warn;
     console.error = original.error;
   };
-}
-
-function stringifyConsoleArgs(args: unknown[]) {
-  return args
-    .map((arg) => {
-      if (typeof arg === 'string') return arg;
-      try {
-        return JSON.stringify(arg);
-      } catch {
-        return String(arg);
-      }
-    })
-    .join(' ');
 }

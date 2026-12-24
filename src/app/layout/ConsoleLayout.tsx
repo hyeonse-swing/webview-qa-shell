@@ -27,7 +27,7 @@ export function ConsoleLayout() {
   const refreshSnapshot = () => {
     const next = collectRuntimeSnapshot();
     setSnapshot(next);
-    addLog('runtime', 'info', 'Runtime snapshot refreshed', next);
+    addLog('runtime', 'info', 'Runtime snapshot refreshed');
   };
 
   useEffect(() => installConsoleCapture(addLog), [addLog]);
@@ -44,20 +44,16 @@ export function ConsoleLayout() {
       }
     };
 
+    const handleError = () => addLog('window', 'error', 'Window error');
+    const handleRejection = () => addLog('window', 'error', 'Unhandled promise rejection');
     lifecycleEvents.forEach((eventName) => window.addEventListener(eventName, handleLifecycleEvent));
-    window.addEventListener('error', (event) => {
-      addLog('window', 'error', event.message, {
-        filename: event.filename,
-        line: event.lineno,
-        column: event.colno,
-      });
-    });
-    window.addEventListener('unhandledrejection', (event) => {
-      addLog('window', 'error', 'Unhandled promise rejection', { reason: String(event.reason) });
-    });
+    window.addEventListener('error', handleError);
+    window.addEventListener('unhandledrejection', handleRejection);
 
     return () => {
       lifecycleEvents.forEach((eventName) => window.removeEventListener(eventName, handleLifecycleEvent));
+      window.removeEventListener('error', handleError);
+      window.removeEventListener('unhandledrejection', handleRejection);
     };
   }, [addLog]);
 

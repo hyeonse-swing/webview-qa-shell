@@ -16,55 +16,11 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import WebView, { type WebViewNavigation } from 'react-native-webview';
-import { getDefaultLocalUrl } from './src/localUrl';
+import { describeBridgeMessage, describeHttpError, injectedDiagnostics } from './src/diagnostics';
+import { getDefaultLocalUrl, getLaunchTarget } from './src/localUrl';
 import { reduceLoadState } from './src/loadState';
-import { shouldOpenExternally } from './src/navigationPolicy';
-import { normalizeTargetUrl } from './src/targetUrl';
-
-const injectedDiagnostics = `
-  (function () {
-    function post(type, payload) {
-      window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({
-        type: type,
-        payload: payload,
-        href: window.location.href,
-        timestamp: new Date().toISOString()
-      }));
-    }
-
-    post('WEBVIEW_QA_READY', {
-      userAgent: navigator.userAgent,
-      viewport: {
-        width: window.innerWidth,
-        height: window.innerHeight,
-        dpr: window.devicePixelRatio
-      }
-    });
-
-    window.addEventListener('error', function (event) {
-      if (event.target && event.target !== window) {
-        post('WEBVIEW_QA_RESOURCE_ERROR', {
-          url: event.target.src || event.target.href || '',
-          tagName: event.target.tagName || ''
-        });
-        return;
-      }
-      post('WEBVIEW_QA_ERROR', {
-        message: event.message,
-        filename: event.filename,
-        line: event.lineno,
-        column: event.colno
-      });
-    }, true);
-
-    window.addEventListener('unhandledrejection', function (event) {
-      post('WEBVIEW_QA_REJECTION', {
-        reason: String(event.reason)
-      });
-    });
-  })();
-  true;
-`;
+import { isBlockedNavigation, shouldOpenExternally } from './src/navigationPolicy';
+import { allowsWebNavigation, describeTarget, normalizeTargetUrl } from './src/targetUrl';
 
 const FLOATING_TOGGLE_WIDTH = 52;
 const FLOATING_TOGGLE_HEIGHT = 42;
@@ -84,19 +40,26 @@ type FloatingPosition = {
 };
 
 export default function App() {
+  const [defaultUrl, setDefaultUrl] = useState<string | null>(() => __DEV__ ? null : getDefaultLocalUrl());
+  useEffect(() => {
+    if (!__DEV__) return;
+    let mounted = true;
+    void getLaunchTarget().then((url) => { if (mounted) setDefaultUrl(url); });
+    return () => { mounted = false; };
+  }, []);
+
   return (
     <SafeAreaProvider>
-      <WebViewShell />
+      {defaultUrl ? <WebViewShell defaultUrl={defaultUrl} /> : <View style={styles.root} />}
     </SafeAreaProvider>
   );
 }
 
-function WebViewShell() {
+function WebViewShell({ defaultUrl }: { defaultUrl: string }) {
   const webViewRef = useRef<WebView>(null);
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
-  const defaultUrl = useMemo(() => getDefaultLocalUrl(), []);
-  const [inputUrl, setInputUrl] = useState(defaultUrl);
+  const [inputUrl, setInputUrl] = useState('');
   const [activeUrl, setActiveUrl] = useState(defaultUrl);
   const [webViewGeneration, setWebViewGeneration] = useState(0);
   const [inputError, setInputError] = useState('');
@@ -180,6 +143,7 @@ function WebViewShell() {
   const loadInputUrl = () => {
     try {
       const nextUrl = normalizeTargetUrl(inputUrl);
+      setInputUrl('');
       setInputError('');
       Keyboard.dismiss();
       loadTarget(nextUrl);
@@ -190,7 +154,7 @@ function WebViewShell() {
   };
 
   const resetStart = () => {
-    setInputUrl(defaultUrl);
+    setInputUrl('');
     setInputError('');
     loadTarget(defaultUrl);
     setActionStatus('Reset to start URL');
@@ -202,6 +166,19 @@ function WebViewShell() {
     dispatchLoad({
       type: 'navigation', url: navigation.url, loading: navigation.loading,
     });
+  };
+
+  const shouldLoadInWebView = (url: string) => {
+    if (!allowsWebNavigation(url) || isBlockedNavigation(url)) {
+      setActionStatus('Navigation blocked by WebView policy');
+      return false;
+    }
+    if (!shouldOpenExternally(url)) return true;
+    setActionStatus('Opening external link');
+    void Linking.openURL(url).catch(() => {
+      setLastMessage('External link could not be opened');
+    });
+    return false;
   };
 
   const toggleNativeSafeArea = () => {
@@ -236,7 +213,7 @@ function WebViewShell() {
     ? loadState.message
     : loadState.phase === 'idle'
       ? 'Idle'
-      : `${loadState.phase === 'loading' ? 'Loading' : 'Loaded'}: ${loadState.url}`;
+      : `${loadState.phase === 'loading' ? 'Loading' : 'Loaded'}: ${describeTarget(loadState.url)}`;
 
   return (
     <View style={styles.root}>
@@ -264,6 +241,7 @@ function WebViewShell() {
           contentInsetAdjustmentBehavior="never"
           mediaPlaybackRequiresUserAction={false}
           mixedContentMode="never"
+          webviewDebuggingEnabled={false}
           injectedJavaScript={injectedDiagnostics}
           onLoadStart={(event) => dispatchLoad({
             type: Platform.OS === 'android' ? 'history' : 'start', url: event.nativeEvent.url,
@@ -272,37 +250,30 @@ function WebViewShell() {
             type: 'end', url: event.nativeEvent.url,
           })}
           onError={(event) => {
+            event.preventDefault();
             dispatchLoad({
               type: 'error', url: event.nativeEvent.url,
-              message: `Error: ${event.nativeEvent.description}`,
+              message: 'WebView could not load this page',
             });
-            setLastMessage(JSON.stringify(event.nativeEvent, null, 2));
+            setLastMessage('WebView load failed');
           }}
           onHttpError={(event) => {
             dispatchLoad({
               type: 'error', url: event.nativeEvent.url,
-              message: `HTTP ${event.nativeEvent.statusCode}: ${event.nativeEvent.url}`,
+              message: describeHttpError(event.nativeEvent.statusCode),
             });
-            setLastMessage(JSON.stringify(event.nativeEvent, null, 2));
+            setLastMessage('WebView HTTP request failed');
           }}
-          onLoadSubResourceError={(event) => {
+          onLoadSubResourceError={() => {
             dispatchLoad({ type: 'subresourceError' });
-            setLastMessage(JSON.stringify(event.nativeEvent, null, 2));
+            setLastMessage('WebView resource failed');
           }}
           onMessage={(event) => {
-            setLastMessage(event.nativeEvent.data);
+            setLastMessage(describeBridgeMessage(event.nativeEvent.data));
           }}
-          onShouldStartLoadWithRequest={(request) => {
-            if (!shouldOpenExternally(request.url)) return true;
-            setActionStatus(`External link: ${request.url}`);
-            void Linking.openURL(request.url).catch((error) => {
-              setLastMessage(JSON.stringify({
-                type: 'WEBVIEW_QA_EXTERNAL_LINK_ERROR',
-                url: request.url,
-                error: error instanceof Error ? error.message : String(error),
-              }, null, 2));
-            });
-            return false;
+          onShouldStartLoadWithRequest={({ url }) => shouldLoadInWebView(url)}
+          onOpenWindow={({ nativeEvent: { targetUrl } }) => {
+            if (shouldLoadInWebView(targetUrl) && /^https?:\/\//i.test(targetUrl)) loadTarget(targetUrl);
           }}
           onNavigationStateChange={onNavigationStateChange}
           style={styles.webview}
@@ -366,6 +337,8 @@ function WebViewShell() {
               accessibilityLabel="WebView URL"
               autoCapitalize="none"
               autoCorrect={false}
+              autoComplete="off"
+              spellCheck={false}
               keyboardType="url"
               returnKeyType="go"
               onSubmitEditing={loadInputUrl}

@@ -52,7 +52,7 @@ export function FormsPanel({ addLog }: FormsPanelProps) {
             }}
             onCompositionEnd={(event) => {
               setComposition('ended');
-              addLog('forms', 'success', 'Composition ended', { value: event.currentTarget.value });
+              addLog('forms', 'success', 'Composition ended', { length: event.currentTarget.value.length });
             }}
             onPaste={() => addLog('forms', 'info', 'Paste event detected')}
           />

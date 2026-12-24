@@ -9,12 +9,10 @@ interface NavigationPanelProps {
 export function NavigationPanel({ addLog }: NavigationPanelProps) {
   const run = (label: string, action: () => unknown) => {
     try {
-      const result = action();
-      addLog('navigation', 'success', label, result);
-    } catch (error) {
-      addLog('navigation', 'error', `${label} failed`, {
-        error: error instanceof Error ? error.message : String(error),
-      });
+      action();
+      addLog('navigation', 'success', label);
+    } catch {
+      addLog('navigation', 'error', `${label} failed`);
     }
   };
 

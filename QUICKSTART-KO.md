@@ -40,20 +40,20 @@ pnpm install
 iOS:
 
 ```bash
-pnpm launch:ios https://stage.example.com
+pnpm --silent launch:ios https://stage.example.com
 ```
 
 Android:
 
 ```bash
-pnpm launch:android https://stage.example.com
+pnpm --silent launch:android https://stage.example.com
 ```
 
-실행 명령과 앱의 주소 입력란 모두 일반 도메인에는 HTTPS를, `localhost`나 `10.0.2.2` 같은 로컬 주소에는 HTTP를 붙입니다. 다른 방식으로 연결하려면 주소 앞에 `http://`나 `https://`를 직접 적으세요.
+일반 도메인은 HTTPS로 열고, `localhost`나 `10.0.2.2` 같은 로컬 주소는 HTTP를 기본으로 사용합니다. 아이디·비밀번호나 인증 토큰이 포함된 주소는 거부합니다. 로그인이 필요한 테스트는 페이지를 열고 로그인하세요.
 
 ```bash
-pnpm launch:ios stage.example.com
-pnpm launch:android 10.0.2.2:8080
+pnpm --silent launch:ios stage.example.com
+pnpm --silent launch:android 10.0.2.2:8080
 ```
 
 ## 앱에서 확인할 것

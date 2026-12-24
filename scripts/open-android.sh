@@ -10,11 +10,8 @@ export ANDROID_HOME="$ANDROID_SDK"
 export ANDROID_SDK_ROOT="$ANDROID_SDK"
 export PATH="$ANDROID_SDK/emulator:$ANDROID_SDK/platform-tools:$PATH"
 
-if [[ -n "${TARGET_URL:-}" ]]; then
-  export EXPO_PUBLIC_TARGET_URL="$TARGET_URL"
-else
-  export EXPO_PUBLIC_TARGET_PORT="$TARGET_PORT"
-fi
+source "$ROOT_DIR/scripts/launch-target.sh"
+prepare_launch_target "10.0.2.2"
 
 if [[ ! -x "$ANDROID_SDK/emulator/emulator" ]]; then
   echo "Android emulator not found at $ANDROID_SDK/emulator/emulator"
@@ -35,11 +32,7 @@ fi
 
 echo "Android AVD: $AVD_NAME"
 echo "Expo port: $EXPO_PORT"
-if [[ -n "${TARGET_URL:-}" ]]; then
-  echo "WebView target: $TARGET_URL"
-else
-  echo "WebView target: http://10.0.2.2:$TARGET_PORT"
-fi
+echo "WebView target configured for the local Expo session."
 
 if [[ "${DRY_RUN:-0}" == "1" ]]; then
   echo "DRY_RUN=1, not launching emulator or Expo."
@@ -61,4 +54,4 @@ for _ in $(seq 1 90); do
 done
 
 cd "$ROOT_DIR"
-pnpm --dir native exec expo start --android --clear --port "$EXPO_PORT"
+pnpm --dir native exec expo start --android --localhost --clear --port "$EXPO_PORT"

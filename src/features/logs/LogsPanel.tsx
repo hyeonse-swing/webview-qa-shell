@@ -1,5 +1,6 @@
 import { Copy, Trash2 } from 'lucide-react';
 import { formatJson, shortTime } from '../../shared/format';
+import { createShareableLogs } from '../../shared/qaReport';
 import { useCopyFeedback } from '../../shared/useCopyFeedback';
 import type { LogEntry } from '../../shared/types';
 import type { AddLog } from './logStore';
@@ -21,7 +22,7 @@ export function LogsPanel({ logs, addLog, clearLogs }: LogsPanelProps) {
           <h2 id="logs-title">Logs</h2>
         </div>
         <div className="button-row">
-          <button className="icon-button" type="button" onClick={() => copy(formatJson(logs))} aria-disabled={feedback.pending} aria-label="Copy logs">
+          <button className="icon-button" type="button" onClick={() => copy(formatJson(createShareableLogs(logs)))} aria-disabled={feedback.pending} aria-label="Copy logs">
             <Copy size={16} />
           </button>
           <button className="icon-button" type="button" onClick={clearLogs} aria-label="Clear logs">
